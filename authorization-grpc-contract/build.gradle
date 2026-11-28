@@ -1,0 +1,21 @@
+plugins {
+    id 'java-library'
+    id 'com.google.protobuf' version '0.10.1'
+}
+java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+repositories { mavenCentral() }
+dependencies {
+    api platform('io.grpc:grpc-bom:1.86.0')
+    api 'io.grpc:grpc-protobuf'
+    api 'io.grpc:grpc-stub'
+    api 'com.google.protobuf:protobuf-java:4.35.1'
+    compileOnly 'javax.annotation:javax.annotation-api:1.3.2'
+}
+protobuf {
+    protoc { artifact = 'com.google.protobuf:protoc:4.35.1' }
+    plugins { grpc { artifact = 'io.grpc:protoc-gen-grpc-java:1.86.0' } }
+    generateProtoTasks { all().configureEach { plugins { grpc {} } } }
+}
+
+// Include standalone code generation in the repository release check.
+tasks.register('release') { dependsOn tasks.build }
