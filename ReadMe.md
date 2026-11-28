@@ -77,3 +77,8 @@ Use the [supported Java/Spring build and deployment configuration](docs/runtime-
 The [original-design and security audit](docs/security-audit-2026-10-05.md) records implemented behavior, reproduced defects and remaining user-role capabilities.
 
 See [bounded capacity and reproducible local validation](docs/capacity.md) for resource limits, measured workloads and remaining deployment work.
+
+## Internal RPC
+
+See [gRPC introspection and its security boundary](docs/grpc-introspection.md).
+This opt-in application-token adapter preserves the existing HTTP OAuth contract.
