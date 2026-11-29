@@ -1,0 +1,103 @@
+syntax = "proto3";
+
+package finance.authorization.v1;
+
+option java_multiple_files = true;
+option java_package = "com.finance.authorization.v1";
+
+// All callers authenticate as operational services over mTLS. The bearer
+// in EvaluateApplicationAccess identifies the consumer application.
+service ApplicationPolicyService {
+  // Only the service that owns the operation may publish it. Repeating an
+  // identical declaration succeeds. An incompatible association returns
+  // ALREADY_EXISTS. Publication does not grant access.
+  rpc PublishOperation(PublishOperationRequest) returns (PublishOperationResponse);
+
+  // For ledger resources, only AccountsService may set policy after verifying
+  // the administrator's authority. Success acknowledges a committed change.
+  rpc SetApplicationPolicy(SetApplicationPolicyRequest) returns (SetApplicationPolicyResponse);
+
+  // Only the authenticated recipient that owns the operation may evaluate it.
+  // Invalid tokens return UNAUTHENTICATED. A valid token without the required
+  // capability or resource policy yields DENY. Dependency failures are RPC
+  // errors and must prevent execution.
+  rpc EvaluateApplicationAccess(EvaluateApplicationAccessRequest)
+      returns (EvaluateApplicationAccessResponse);
+}
+
+enum ResourceType {
+  RESOURCE_TYPE_UNSPECIFIED = 0;
+  RESOURCE_TYPE_LEDGER = 1;
+}
+
+message ResourceRef {
+  ResourceType type = 1;
+  // Opaque, immutable ID issued by the owner of the resource type.
+  string id = 2;
+}
+
+message ApplicationRef {
+  string issuer = 1;
+  string subject = 2;
+}
+
+// A user verified by the service authorized to manage the resource policy.
+message AdministratorRef {
+  string issuer = 1;
+  string subject = 2;
+}
+
+message Operation {
+  // Stable identifier, such as suppliers.create.
+  string id = 1;
+  // Canonical gRPC path: /<fully-qualified-service>/<method>.
+  string full_rpc_method = 2;
+  ResourceType resource_type = 3;
+}
+
+message PublishOperationRequest {
+  Operation operation = 1;
+}
+
+message PublishOperationResponse {}
+
+enum PolicyEffect {
+  POLICY_EFFECT_UNSPECIFIED = 0;
+  POLICY_EFFECT_ALLOW = 1;
+  POLICY_EFFECT_DENY = 2;
+}
+
+message SetApplicationPolicyRequest {
+  ApplicationRef application = 1;
+  string operation_id = 2;
+  ResourceRef resource = 3;
+  PolicyEffect effect = 4;
+  // ALLOW and DENY are independent entries. Explicit false disables the
+  // selected entry. Omission is invalid.
+  optional bool enabled = 5;
+  AdministratorRef actor = 6;
+  // Scoped to the authenticated service and actor. An identical retry
+  // replays its result. Reuse with different input returns ALREADY_EXISTS.
+  string request_id = 7;
+}
+
+message SetApplicationPolicyResponse {}
+
+message EvaluateApplicationAccessRequest {
+  // Must be redacted from logs and traces.
+  string access_token = 1;
+  string operation_id = 2;
+  ResourceRef resource = 3;
+}
+
+enum AccessDecision {
+  ACCESS_DECISION_UNSPECIFIED = 0;
+  ACCESS_DECISION_ALLOW = 1;
+  ACCESS_DECISION_DENY = 2;
+}
+
+message EvaluateApplicationAccessResponse {
+  // Only explicit ALLOW authorizes execution. An active DENY overrides
+  // ALLOW. Evaluations started after a confirmed update see that update.
+  AccessDecision decision = 1;
+}
