@@ -32,3 +32,16 @@ AccountsService carries an explicitly vendored byte-identical copy of the identi
 Existing endpoint registrations represent gRPC permissions with HTTP method POST and the exact wire path `/finance.accounts.v1.AccountsAccessService/GetCaller`, action `accounts.caller.read`. This is the explicit first RPC catalog profile: permission IDs, action, method and path must all match. Registration never proxies a method. A future native RPC catalog can replace this profile only with an explicit migration; it must not weaken existing HTTP permission checks.
 
 Run the real two-service fixture from the AccountsService E2E branch with `JAVA_HOME=<Java25> python3 scripts/test-grpc.py --authorization-root <this-checkout>`. It builds serially and owns its loopback servers, disposable PostgreSQL, CA/certificates and probe processes. Successful validation must cover active parity with HTTP, malformed/missing credentials, audience/SAN/permission isolation, expiry, revocation, regrant, credential rotation and auth outage. This is an application-identity foundation, not user login, ledger membership or financial posting implementation.
+
+## Ledger-scoped supplier pilot
+
+Enable `app.grpc.ledger-policy.enabled` on the existing mTLS listener and set
+`app.grpc.ledger-policy.accounts-client` and
+`app.grpc.ledger-policy.suppliers-client` to distinct operational OAuth client
+IDs. AccountsService can write ledger policy after verifying the book owner.
+SuppliersService publishes the fixed supplier method and evaluates the presented
+token for the exact ledger. Keep the existing OAuth service-level grant for
+`suppliers.create`. Publication adds zero permission, and a confirmed explicit
+block is observed by the next evaluation. The evaluation response carries the
+verified application and client ID only on an allow so the supplier can bind the
+request to its mTLS peer and store a caller-scoped idempotency record.

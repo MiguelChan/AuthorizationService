@@ -9,6 +9,7 @@ import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
 import io.grpc.netty.shaded.io.netty.handler.ssl.ClientAuth;
 import java.io.File;
 import java.net.InetSocketAddress;
+import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -20,15 +21,16 @@ public final class GrpcEndpoint implements AutoCloseable {
 
     /** Creates a listener requiring trusted client certificates; plaintext has no option. */
     public GrpcEndpoint(String host, int port, String cert, String key, String ca,
-                        BindableService service, ServerInterceptor interceptor) throws Exception {
+                        List<BindableService> services, ServerInterceptor interceptor) throws Exception {
         executor = new ThreadPoolExecutor(4, 4, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(64));
         try {
-            server = NettyServerBuilder.forAddress(new InetSocketAddress(host, port))
+            var builder = NettyServerBuilder.forAddress(new InetSocketAddress(host, port))
                 .executor(executor).maxInboundMessageSize(8192).maxInboundMetadataSize(4096)
                 .maxConcurrentCallsPerConnection(32)
                 .sslContext(GrpcSslContexts.forServer(new File(cert), new File(key))
-                    .trustManager(new File(ca)).clientAuth(ClientAuth.REQUIRE).build())
-                .addService(ServerInterceptors.intercept(service, interceptor)).build();
+                    .trustManager(new File(ca)).clientAuth(ClientAuth.REQUIRE).build());
+            services.forEach(service -> builder.addService(ServerInterceptors.intercept(service, interceptor)));
+            server = builder.build();
         } catch (Exception e) {
             executor.shutdownNow();
             throw e;
