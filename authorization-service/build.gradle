@@ -7,6 +7,9 @@ plugins {
     id 'jacoco'
 }
 
+// Keep gRPC generated stubs and the Boot-managed runtime aligned.
+ext['grpc-java.version'] = '1.86.0'
+
 group = 'com.mchan'
 version = '0.0.1-SNAPSHOT'
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
@@ -23,6 +26,11 @@ repositories {
 }
 
 dependencies {
+    implementation project(':authorization-grpc-contract')
+    implementation platform('io.grpc:grpc-bom:1.86.0')
+    implementation 'io.grpc:grpc-netty-shaded'
+    implementation 'io.grpc:grpc-protobuf'
+    implementation 'io.grpc:grpc-stub'
     implementation 'org.springframework.boot:spring-boot-starter-jdbc'
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
