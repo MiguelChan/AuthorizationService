@@ -100,4 +100,7 @@ message EvaluateApplicationAccessResponse {
   // Only explicit ALLOW authorizes execution. An active DENY overrides
   // ALLOW. Evaluations started after a confirmed update see that update.
   AccessDecision decision = 1;
+  // Present only on ALLOW. Used for idempotency scope and peer binding.
+  ApplicationRef application = 2;
+  string client_id = 3;
 }
